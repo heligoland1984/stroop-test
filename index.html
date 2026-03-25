@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Test Stroopa</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; background: #f5f5f5; margin: 0; padding: 20px; }
+  h1 { color: #333; }
+  #info { color: #666; font-size: 16px; margin-bottom: 20px; }
+  #word { font-size: 80px; font-weight: bold; margin: 60px auto; height: 100px; }
+  #buttons { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
+  .btn { padding: 15px 30px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; color: white; font-weight: bold; }
+  .btn:hover { opacity: 0.85; }
+  #czerwony { background: #e74c3c; }
+  #niebieski { background: #2980b9; }
+  #zielony { background: #27ae60; }
+  #zolty { background: #f39c12; }
+  #result { margin-top: 30px; font-size: 18px; }
+  #scoreboard { margin-top: 30px; background: white; border-radius: 10px; padding: 20px; max-width: 500px; margin-left: auto; margin-right: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px; border-bottom: 1px solid #eee; }
+  th { background: #f0f0f0; }
+  #startBtn { padding: 15px 40px; font-size: 20px; background: #333; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 20px; }
+  #feedback { font-size: 24px; height: 30px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Test Stroopa</h1>
+<p id="info">Kliknij KOLOR czcionki, nie znaczenie slowa. Dzialaj jak najszybciej!</p>
+
+<div id="game" style="display:none">
+  <p id="progress">Pytanie 1 / 10</p>
+  <div id="word">GOTOWY</div>
+  <div id="feedback"></div>
+  <div id="buttons">
+    <button class="btn" id="czerwony" onclick="answer('czerwony')">CZERWONY</button>
+    <button class="btn" id="niebieski" onclick="answer('niebieski')">NIEBIESKI</button>
+    <button class="btn" id="zielony" onclick="answer('zielony')">ZIELONY</button>
+    <button class="btn" id="zolty" onclick="answer('zolty')">ZOLTY</button>
+  </div>
+</div>
+
+<div id="start">
+  <button id="startBtn" onclick="startGame()">Rozpocznij test</button>
+</div>
+
+<div id="result"></div>
+<div id="scoreboard" style="display:none">
+  <h2>Twoje wyniki</h2>
+  <table id="resultsTable">
+    <tr><th>Slowo</th><th>Kolor</th><th>Twoja odpowiedz</th><th>Czas (ms)</th><th>Wynik</th></tr>
+  </table>
+  <p id="summary"></p>
+  <button id="startBtn" onclick="startGame()" style="margin-top:15px">Zagraj ponownie</button>
+</div>
+
+<script>
+const words = ["CZERWONY","NIEBIESKI","ZIELONY","ZOLTY"];
+const colors = ["czerwony","niebieski","zielony","zolty"];
+const colorMap = { czerwony:"#e74c3c", niebieski:"#2980b9", zielony:"#27ae60", zolty:"#f39c12" };
+
+let trials = [];
+let current = 0;
+let startTime = null;
+let results = [];
+
+function generateTrials() {
+  trials = [];
+  for (let i = 0; i < 10; i++) {
+    let word = words[Math.floor(Math.random() * words.length)];
+    let color = colors[Math.floor(Math.random() * colors.length)];
+    trials.push({ word, color });
+  }
+}
+
+function startGame() {
+  results = [];
+  current = 0;
+  generateTrials();
+  document.getElementById("start").style.display = "none";
+  document.getElementById("scoreboard").style.display = "none";
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("game").style.display = "block";
+  showTrial();
+}
+
+function showTrial() {
+  if (current >= trials.length) { endGame(); return; }
+  const t = trials[current];
+  document.getElementById("word").textContent = t.word;
+  document.getElementById("word").style.color = colorMap[t.color];
+  document.getElementById("progress").textContent = "Pytanie " + (current+1) + " / " + trials.length;
+  document.getElementById("feedback").textContent = "";
+  startTime = performance.now();
+}
+
+function answer(chosen) {
+  const rt = Math.round(performance.now() - startTime);
+  const t = trials[current];
+  const correct = chosen === t.color;
+  results.push({ word: t.word, color: t.color, chosen, rt, correct });
+  document.getElementById("feedback").textContent = correct ? "Dobrze!" : "Blad!";
+  document.getElementById("feedback").style.color = correct ? "green" : "red";
+  current++;
+  setTimeout(showTrial, 600);
+}
+
+function endGame() {
+  document.getElementById("game").style.display = "none";
+  document.getElementById("scoreboard").style.display = "block";
+  const table = document.getElementById("resultsTable");
+  while (table.rows.length > 1) table.deleteRow(1);
+  let totalRt = 0;
+  let correct = 0;
+  results.forEach(r => {
+    const row = table.insertRow();
+    row.insertCell().textContent = r.word;
+    row.insertCell().textContent = r.color.toUpperCase();
+    row.insertCell().textContent = r.chosen.toUpperCase();
+    row.insertCell().textContent = r.rt;
+    const res = row.insertCell();
+    res.textContent = r.correct ? "OK" : "X";
+    res.style.color = r.correct ? "green" : "red";
+    totalRt += r.rt;
+    if (r.correct) correct++;
+  });
+  const avgRt = Math.round(totalRt / results.length);
+  document.getElementById("summary").innerHTML =
+    "<strong>Poprawne: " + correct + "/10 | Sredni czas reakcji: " + avgRt + " ms</strong>";
+}
+</script>
+</body>
+</html>
